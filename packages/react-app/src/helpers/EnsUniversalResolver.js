@@ -1,9 +1,10 @@
 import { getAddress, isAddress } from "@ethersproject/address";
-import { hexDataSlice, isHexString } from "@ethersproject/bytes";
+import { concat, hexDataSlice, hexlify, isHexString } from "@ethersproject/bytes";
 import { AddressZero } from "@ethersproject/constants";
 import { Contract } from "@ethersproject/contracts";
-import { dnsEncode, ensNormalize, namehash } from "@ethersproject/hash";
+import { ensNormalize, namehash } from "@ethersproject/hash";
 import { BaseProvider } from "@ethersproject/providers";
+import { toUtf8Bytes } from "@ethersproject/strings";
 
 /*
   ~ What it does? ~
@@ -34,6 +35,13 @@ const COIN_TYPE_ETH = 60;
 const CCIP_READ = { ccipReadEnabled: true };
 
 const { resolveName, lookupAddress } = BaseProvider.prototype;
+
+// ENS allows labels up to 255 bytes, dnsEncode() from @ethersproject/hash stops at 63
+const dnsEncodeLabel = label => {
+  const bytes = toUtf8Bytes(label);
+  return concat([[bytes.length], bytes]);
+};
+const dnsEncode = name => hexlify(concat([...ensNormalize(name).split(".").map(dnsEncodeLabel), [0]]));
 
 const isMainnet = async provider => (await provider.getNetwork()).chainId === 1;
 
